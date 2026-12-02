@@ -2,4 +2,5 @@
 
 /usr/bin/invoke_app "$@" -t nwtool \
     -C "python @tool/FGM_NW_Builder.py" \
-    -u anaconda-7
+    -u anaconda-7 \
+    -r none
