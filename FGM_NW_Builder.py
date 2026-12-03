@@ -1,27 +1,16 @@
 #!/usr/bin/env python3
 """
-FGM Nanostructure Builder  and  Multilayer & Multi-element Nanostructure Builder   (version 1.1)
+FGM Nanostructure Builder  and  Multilayer & Multi-element Nanostructure Builder   (version 1.6)
 
 Copyright (C) 2026 Md. Shabbir Rahman Siam
 
-FGM Nanowire Builder
-Version 1.0
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
+Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
+It contains code translated from another program that is also released under the GNU GPL v3; that program's
+copyright notice and the full license text are in LICENSE.txt, which must stay next to this file. If you
+share this program, share this readable file together with LICENSE.txt.
 
-Copyright (c) 2026 Md. Shabbir Rahman Siam
-
-FGM Nanowire Builder is a Python application for generating
-functionally graded multilayer nanowire structures for atomistic simulations.
-
-The software provides tools for nanowire construction, material
-composition control, grading profiles, and exporting atomic
-structures for molecular dynamics simulations.
-
-Developed using Python, Tkinter, and NumPy.
-
-This software is released under the MIT License.
-See the LICENSE file for details.
-
-Author: Md. Shabbir Rahman Siam
 HOW TO USE   (the full manual is inside the program: Help > Manual)
     Open the window ........ double-click this file, or run:   py FGM_NW_Builder.py
     Build without a window . py FGM_NW_Builder.py build --direction axial --bins 10 --out wire.nw
@@ -41,18 +30,13 @@ import os
 import sys
 import tempfile
 import time
-try:  # the window needs Tkinter; the command line and the web version do not
-    import tkinter as tk
-    from tkinter import filedialog, messagebox, ttk
-except ImportError:
-    tk = filedialog = messagebox = ttk = None
-_TK_ROOT = tk.Tk if tk else object
-_TTK_FRAME = ttk.Frame if ttk else object
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
 
-VERSION = "v1.1"
+VERSION = "v1.6"
 MANUAL_TEXT = r"""# FGM Nanostructure Builder - User Manual
 
-Version 1.1, by Md. Shabbir Rahman Siam
+Version 1.6, by Md. Shabbir Rahman Siam
 
 ## 1. What this program does
 
@@ -283,15 +267,11 @@ Second tab, Structure type Layers. Press the Solid shell example. Layer 2 has St
 
 ## 10. License and credits
 
-MIT License
+Author: Md. Shabbir Rahman Siam. Copyright (C) 2026 Md. Shabbir Rahman Siam. This includes the window, the multilayer, combined and crystal-layer builders, the corrected mode, the comparison tools and the built-in tests.
 
-Copyright (c) 2026 Md. Shabbir Rahman Siam
+The standard mode of the first tab follows the algorithm of the nanoHUB tool 'LAMMPS Input Structure Generator for Functionally Graded Materials (FGM)', Copyright (C) 2020 MSH Thakur, M Islam, S. Mojumder, AA Amin and MI Islam, released under the GNU General Public License version 3. Because this program contains a translation of that code, it is released under the same license: GNU GPL version 3 or later, with NO WARRANTY. You may copy, change and share the program under that license; when you share it, share the readable source file together with `LICENSE.txt` and keep these notices. The full license text is in `LICENSE.txt`.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+If you publish results made with the standard mode, please cite the original tool as well as this program. Suggested citation of this program: Md. Shabbir Rahman Siam, FGM Nanostructure Builder, version 1.6, 2026.
 
 ## 11. Limitations and invalid values
 
@@ -371,7 +351,7 @@ def ensure_numpy(interactive):
 
 
 # =====================================================================================
-# PART 1 - the builder 
+# PART 1 - the builder (copy of the nanoHUB logic + corrected "fixed" mode)
 # =====================================================================================
 SHAPES = {"cylindrical": 1, "cuboid": 2, "sphere": 3}
 
@@ -2638,7 +2618,7 @@ ELEMENT_DATA = {
     "Mn": (54.938, None, None), "Ti": (47.867, None, None)}
 
 
-class ScrollFrame(_TTK_FRAME):
+class ScrollFrame(ttk.Frame):
     """A frame with a vertical scroll bar (the layered form is taller than most screens)."""
 
     def __init__(self, parent, width=560):
@@ -2668,7 +2648,7 @@ class FormError(Exception):
     pass
 
 
-class App(_TK_ROOT):
+class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("FGM Nanostructure Builder %s" % VERSION)
@@ -3979,9 +3959,6 @@ def hide_own_console():
 
 
 def main():
-    if tk is None:
-        print("The window needs Tkinter, which is not installed here.\nUse the command line instead (see: python FGM_NW_Builder.py --help) or the web version.")
-        return
     if sys.platform.startswith("win"):
         try:
             import ctypes
