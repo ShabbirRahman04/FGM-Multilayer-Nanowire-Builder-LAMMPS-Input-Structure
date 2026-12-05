@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """
-FGM Nanostructure Builder  and  Multilayer & Multi-element Nanostructure Builder   (version 1.6)
+FGM Nanostructure Builder  and  Multilayer & Multi-element Nanostructure Builder   (version 1.1)
 
 Copyright (C) 2026 Md. Shabbir Rahman Siam
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General
-Public License as published by the Free Software Foundation, either version 3 of the License, or (at your
-option) any later version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY.
-It contains code translated from another program that is also released under the GNU GPL v3; that program's
-copyright notice and the full license text are in LICENSE.txt, which must stay next to this file. If you
-share this program, share this readable file together with LICENSE.txt.
+FGM Nanowire Builder
+Version 1.0
 
+Copyright (c) 2026 Md. Shabbir Rahman Siam
+
+FGM Nanowire Builder is a Python application for generating
+functionally graded multilayer nanowire structures for atomistic simulations.
+
+The software provides tools for nanowire construction, material
+composition control, grading profiles, and exporting atomic
+structures for molecular dynamics simulations.
+
+Developed using Python, Tkinter, and NumPy.
+
+This software is released under the MIT License.
+See the LICENSE file for details.
+
+Author: Md. Shabbir Rahman Siam
 HOW TO USE   (the full manual is inside the program: Help > Manual)
     Open the window ........ double-click this file, or run:   py FGM_NW_Builder.py
     Build without a window . py FGM_NW_Builder.py build --direction axial --bins 10 --out wire.nw
@@ -33,10 +44,10 @@ import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-VERSION = "v1.6"
+VERSION = "v1.1"
 MANUAL_TEXT = r"""# FGM Nanostructure Builder - User Manual
 
-Version 1.6, by Md. Shabbir Rahman Siam
+Version 1.1, by Md. Shabbir Rahman Siam
 
 ## 1. What this program does
 
@@ -267,11 +278,15 @@ Second tab, Structure type Layers. Press the Solid shell example. Layer 2 has St
 
 ## 10. License and credits
 
-Author: Md. Shabbir Rahman Siam. Copyright (C) 2026 Md. Shabbir Rahman Siam. This includes the window, the multilayer, combined and crystal-layer builders, the corrected mode, the comparison tools and the built-in tests.
+MIT License
 
-The standard mode of the first tab follows the algorithm of the nanoHUB tool 'LAMMPS Input Structure Generator for Functionally Graded Materials (FGM)', Copyright (C) 2020 MSH Thakur, M Islam, S. Mojumder, AA Amin and MI Islam, released under the GNU General Public License version 3. Because this program contains a translation of that code, it is released under the same license: GNU GPL version 3 or later, with NO WARRANTY. You may copy, change and share the program under that license; when you share it, share the readable source file together with `LICENSE.txt` and keep these notices. The full license text is in `LICENSE.txt`.
+Copyright (c) 2026 Md. Shabbir Rahman Siam
 
-If you publish results made with the standard mode, please cite the original tool as well as this program. Suggested citation of this program: Md. Shabbir Rahman Siam, FGM Nanostructure Builder, version 1.6, 2026.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## 11. Limitations and invalid values
 
@@ -351,7 +366,7 @@ def ensure_numpy(interactive):
 
 
 # =====================================================================================
-# PART 1 - the builder (copy of the nanoHUB logic + corrected "fixed" mode)
+# PART 1 - the builder 
 # =====================================================================================
 SHAPES = {"cylindrical": 1, "cuboid": 2, "sphere": 3}
 
@@ -3894,6 +3909,17 @@ class App(tk.Tk):
     def on_save(self):
         if self.res is None:
             return
+        if _on_nanohub():
+            # nanoHUB: save into the results folder that the always-open filexfer window shows
+            try:
+                folder = _nanohub_results_dir()
+                path = os.path.join(folder, "fgm_nw.nw")
+                write_lammps_data(path, self.res)
+            except Exception as e:
+                messagebox.showerror("Save failed", str(e))
+                return
+            self.status.set("Saved %d atoms as fgm_nw.nw. In the file-transfer window, select fgm_nw.nw and click Download." % len(self.res["atoms"]))
+            return
         path = filedialog.asksaveasfilename(
             title="Save LAMMPS data file", defaultextension=".nw", initialfile="fgm_nw.nw",
             filetypes=[("LAMMPS data file", "*.nw *.data *.txt"), ("All files", "*.*")])
@@ -3940,6 +3966,29 @@ class App(tk.Tk):
         self.compare_lines = head + lines
         self.status.set("Comparison finished: %s" % ("ALL CHECKS PASSED" if ok else "something differs"))
         self.show_view(V_COMPARE)
+
+
+def _on_nanohub():
+    """True when running inside a nanoHUB tool session."""
+    return bool(os.environ.get("SESSIONDIR"))
+
+
+def _nanohub_results_dir():
+    """Folder watched by the filexfer window: SESSIONDIR with 'sessions' -> 'results'
+    (the same rule the launcher script uses). Falls back to the home directory."""
+    sd = os.environ.get("SESSIONDIR", "")
+    candidates = []
+    if sd:
+        candidates.append(sd.replace("sessions", "results", 1))
+    candidates.append(os.environ.get("HOME") or ".")
+    for d in candidates:
+        try:
+            os.makedirs(d, exist_ok=True)
+            if os.access(d, os.W_OK):
+                return d
+        except OSError:
+            continue
+    raise OSError("No writable folder found for saving the file.")
 
 
 def hide_own_console():

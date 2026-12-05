@@ -1,6 +1,8 @@
 #!/bin/sh
 
 /usr/bin/invoke_app "$@" -t nwtool \
-    -C "python @tool/FGM_NW_Builder.py" \
+    -w captive \
     -u anaconda-7 \
-    -r none
+    -r none \
+    -c "startfilexfer" \
+    -C "startnwbuilder @tool"

@@ -1,0 +1,5 @@
+* text=auto
+*.py text eol=lf
+invoke text eol=lf
+startfilexfer text eol=lf
+startnwbuilder text eol=lf
